@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import emailjs from '@emailjs/browser';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-
 import { Textarea } from '@/components/ui/textarea';
 import { Calendar as CalendarIcon, Clock, ArrowLeft, Check, Scissors, Sparkles, Star } from 'lucide-react';
 import { format } from 'date-fns';
@@ -69,14 +69,35 @@ export function Booking({ onNavigate }: BookingProps) {
     setStep(step - 1);
   };
 
-  const handleSubmit = () => {
-    toast.success('예약이 완료되었습니다! 확인 문자를 볂드립니다.');
-    setTimeout(() => {
-      onNavigate('home');
-    }, 2000);
-  };
-
   const selectedServiceData = services.find(s => s.id === selectedService);
+
+  const handleSubmit = () => {
+    const serviceID = 'service_cocotripkr';
+    const templateID = 'template_fcxgsif';
+    const publicKey = 'f8sVlXUDk2UMg3K7W';
+
+    const templateParams = {
+        service_name: selectedServiceData?.name,
+        booking_date: date ? format(date, 'PPP', { locale: ko }) : 'not selected',
+        booking_time: time,
+        user_name: formData.name,
+        user_phone: formData.phone,
+        user_email: formData.email,
+        user_notes: formData.notes,
+    };
+
+    emailjs.send(serviceID, templateID, templateParams, publicKey)
+      .then((response) => {
+        console.log('SUCCESS!', response.status, response.text);
+        toast.success('예약이 완료되었습니다! 확인 이메일을 발송했습니다.');
+        setTimeout(() => {
+          onNavigate('home');
+        }, 2000);
+      }, (err) => {
+        console.log('FAILED...', err);
+        toast.error('예약 처리 중 오류가 발생했습니다. 다시 시도해주세요.');
+      });
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 pt-20 md:pt-24 pb-12">
